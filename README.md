@@ -11,23 +11,27 @@
 - `models/` — модели и связанные файлы;
 - `sound/` — звуки.
 
-GitHub Actions публикует **содержимое** `cstrike/` в корень GitHub Pages. Поэтому в URL не нужно добавлять ещё один сегмент `/cstrike`.
+GitHub Actions публикует сайт, сохраняя папку `cstrike/` в корне Pages. Поэтому публичный URL FastDL включает `/cstrike/`.
 
 ## Адрес FastDL
 
-После включения GitHub Pages:
-
 ```text
-https://maximka1993271.github.io/fastdl/
+https://maximka1993271.github.io/fastdl/cstrike/
 ```
 
 Пример проверки существующего файла карты:
 
 ```text
-https://maximka1993271.github.io/fastdl/maps/de_dust2_unlimited.bsp.bz2
+https://maximka1993271.github.io/fastdl/cstrike/maps/de_dust2_unlimited.bsp.bz2
 ```
 
-Откройте ссылку после успешного деплоя: сервер должен отдать файл, а не страницу GitHub.
+Пример звука C4:
+
+```text
+https://maximka1993271.github.io/fastdl/cstrike/sound/misc/bombtimer/1sec.mp3.bz2
+```
+
+Откройте ссылку после успешного деплоя: сервер должен отдать BZip2-файл, а не страницу GitHub.
 
 ## Включение GitHub Pages — один раз
 
@@ -36,7 +40,9 @@ https://maximka1993271.github.io/fastdl/maps/de_dust2_unlimited.bsp.bz2
 3. Сохраните настройки.
 4. После изменения файлов в `cstrike/` workflow автоматически проверит архивы BZip2 и опубликует FastDL.
 
-Первый деплой также запускается после добавления workflow. Проверяйте его результат во вкладке **Actions**.
+Workflow создаёт отдельную папку публикации, копирует в неё `cstrike/` целиком и добавляет `.nojekyll`, чтобы GitHub Pages сохранял нужную структуру каталогов и имён.
+
+Проверяйте результат во вкладке **Actions**.
 
 ## Настройка игрового сервера CSS
 
@@ -58,7 +64,7 @@ exec fastdl.cfg
 
 ```cfg
 sv_allowdownload 1
-sv_downloadurl "https://maximka1993271.github.io/fastdl/"
+sv_downloadurl "https://maximka1993271.github.io/fastdl/cstrike/"
 ```
 
 Перезапустите сервер или выполните `exec server.cfg` из серверной консоли.
@@ -79,7 +85,7 @@ cstrike/maps/my_map.bsp
 cstrike/maps/my_map.bsp.bz2
 ```
 
-Для пользовательских материалов, моделей и звуков сохраняйте их исходные подпапки и точное написание имён. Сжатая копия должна называться как исходный файл с добавленным суффиксом `.bz2`.
+Для пользовательских материалов, моделей и звуков сохраняйте исходные подпапки и точное написание имён. Сжатая копия должна называться как исходный файл с добавленным суффиксом `.bz2`.
 
 **Важно:**
 
@@ -89,19 +95,18 @@ cstrike/maps/my_map.bsp.bz2
 - Соблюдайте регистр имён и не переименовывайте пути без изменения соответствующих ссылок в картах/плагинах. Для новых файлов избегайте пробелов в именах и путях.
 - Workflow проверяет целостность всех файлов `.bz2`; публикация остановится, если архив повреждён.
 
+## Диагностика: звуки не скачиваются
+
+FastDL отдаёт только те файлы, которые игровой сервер запросил у клиента. Он не сканирует каталог `sound/` автоматически.
+
+1. Базовый адрес должен быть `https://maximka1993271.github.io/fastdl/cstrike/`.
+2. Оригинальный звук должен находиться на игровом сервере по точному пути в `cstrike/sound/`, а сжатая копия — в этом репозитории по такому же относительному пути с добавленным `.bz2`.
+3. Файл карты `.res` или плагин должен добавить звук в таблицу загрузок. Для SourceMod используется `AddFileToDownloadsTable("sound/path/to/file.mp3")`; звук также должен быть precache/loaded плагином при необходимости. См. [SourceMod API](https://sm.alliedmods.net/new-api/sdktools_stringtables/AddFileToDownloadsTable).
+4. На клиенте должны быть разрешены загрузки пользовательских файлов.
+5. Проверьте прямую ссылку на конкретный `.bz2` в браузере. Например: `https://maximka1993271.github.io/fastdl/cstrike/sound/misc/bombtimer/1sec.mp3.bz2`.
+
+Если карты скачиваются, а звуки плагина нет, проверьте регистрацию звуков и precache в SourceMod.
+
 ## Ограничения хостинга
 
-GitHub Pages подходит для небольшого публичного FastDL. У GitHub указан мягкий лимит пропускной способности **100 ГБ в месяц**; для крупного сервера с большим количеством загрузок лучше использовать отдельный веб-хостинг или CDN. Подробности: [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
-
-
-## Troubleshooting: sounds are not downloading
-
-FastDL only serves files requested by the game client. It does not automatically scan every file in `sound/` and send it to players.
-
-1. Use the FastDL base URL with a trailing slash and **without** an extra `/cstrike`, because this Pages deployment publishes the *contents* of `cstrike/` at the website root.
-2. Keep the original sound on the game server at the exact path under `cstrike/sound/` and keep its compressed copy here with the exact same relative path and case, for example `sound/misc/quake/standard/headshot.mp3.bz2`.
-3. Make sure the map's `.res` file or the plugin that uses the sound adds the file to the server's download list. For SourceMod plugins, `AddFileToDownloadsTable("sound/path/to/file.mp3")` adds it to the downloadables table; the sound must also be precached/loaded by the plugin as needed. See the [SourceMod API](https://sm.alliedmods.net/new-api/sdktools_stringtables/AddFileToDownloadsTable).
-4. On the client, allow custom game files/downloads in the CS:S Multiplayer settings (or verify `cl_allowdownload 1`).
-5. Test a precise sound URL in a browser. It should return the BZip2 file, not a 404 page or GitHub HTML page. Example: `https://maximka1993271.github.io/fastdl/sound/misc/quake/standard/headshot.mp3.bz2`.
-
-If maps download correctly but custom plugin sounds do not, the likely problem is the plugin's download/precache configuration, not reinstalling the game.
+GitHub Pages имеет мягкий лимит пропускной способности **100 ГБ в месяц**. Для большого публичного сервера с интенсивными загрузками лучше использовать отдельный веб-хостинг или CDN. Подробности: [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
