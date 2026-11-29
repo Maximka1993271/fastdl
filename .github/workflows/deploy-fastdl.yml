@@ -1,0 +1,64 @@
+name: Deploy Counter-Strike Source FastDL
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "cstrike/**"
+      - ".github/workflows/deploy-fastdl.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Validate FastDL content
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          for directory in maps materials models sound; do
+            if [[ ! -d "cstrike/$directory" ]]; then
+              echo "::error::Required directory cstrike/$directory is missing"
+              exit 1
+            fi
+          done
+
+          if ! find cstrike -type f -name '*.bz2' -print -quit | grep -q .; then
+            echo "::error::No BZip2 files were found under cstrike/"
+            exit 1
+          fi
+
+          while IFS= read -r -d '' file; do
+            echo "Checking: $file"
+            bzip2 -t "$file"
+          done < <(find cstrike -type f -name '*.bz2' -print0)
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload FastDL directory
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: cstrike
+
+      - name: Deploy FastDL
+        id: deployment
+        uses: actions/deploy-pages@v4
