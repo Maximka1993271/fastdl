@@ -58,7 +58,7 @@ exec fastdl.cfg
 
 ```cfg
 sv_allowdownload 1
-sv_downloadurl "https://maximka1993271.github.io/fastdl"
+sv_downloadurl "https://maximka1993271.github.io/fastdl/"
 ```
 
 Перезапустите сервер или выполните `exec server.cfg` из серверной консоли.
@@ -92,3 +92,16 @@ cstrike/maps/my_map.bsp.bz2
 ## Ограничения хостинга
 
 GitHub Pages подходит для небольшого публичного FastDL. У GitHub указан мягкий лимит пропускной способности **100 ГБ в месяц**; для крупного сервера с большим количеством загрузок лучше использовать отдельный веб-хостинг или CDN. Подробности: [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
+
+
+## Troubleshooting: sounds are not downloading
+
+FastDL only serves files requested by the game client. It does not automatically scan every file in `sound/` and send it to players.
+
+1. Use the FastDL base URL with a trailing slash and **without** an extra `/cstrike`, because this Pages deployment publishes the *contents* of `cstrike/` at the website root.
+2. Keep the original sound on the game server at the exact path under `cstrike/sound/` and keep its compressed copy here with the exact same relative path and case, for example `sound/misc/quake/standard/headshot.mp3.bz2`.
+3. Make sure the map's `.res` file or the plugin that uses the sound adds the file to the server's download list. For SourceMod plugins, `AddFileToDownloadsTable("sound/path/to/file.mp3")` adds it to the downloadables table; the sound must also be precached/loaded by the plugin as needed. See the [SourceMod API](https://sm.alliedmods.net/new-api/sdktools_stringtables/AddFileToDownloadsTable).
+4. On the client, allow custom game files/downloads in the CS:S Multiplayer settings (or verify `cl_allowdownload 1`).
+5. Test a precise sound URL in a browser. It should return the BZip2 file, not a 404 page or GitHub HTML page. Example: `https://maximka1993271.github.io/fastdl/sound/misc/quake/standard/headshot.mp3.bz2`.
+
+If maps download correctly but custom plugin sounds do not, the likely problem is the plugin's download/precache configuration, not reinstalling the game.
