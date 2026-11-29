@@ -51,13 +51,21 @@ jobs:
             bzip2 -t "$file"
           done < <(find cstrike -type f -name '*.bz2' -print0)
 
+      - name: Prepare Pages site
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p site
+          cp -a cstrike site/cstrike
+          touch site/.nojekyll
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
       - name: Upload FastDL directory
         uses: actions/upload-pages-artifact@v4
         with:
-          path: cstrike
+          path: site
 
       - name: Deploy FastDL
         id: deployment
